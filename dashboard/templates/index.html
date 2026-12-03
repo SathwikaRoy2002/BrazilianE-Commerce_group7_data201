@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olist Dashboard - Group 7</title>
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url("{{ url_for('static', filename='vendor/fonts/inter-latin-400-normal.woff2') }}"); }
+  @font-face { font-family: Inter; font-weight: 700; src: url("{{ url_for('static', filename='vendor/fonts/inter-latin-700-normal.woff2') }}"); }
+  @font-face { font-family: Inter; font-weight: 900; font-style: italic; src: url("{{ url_for('static', filename='vendor/fonts/inter-latin-900-italic.woff2') }}"); }
+  /* light is the default; the toggle button switches to dark (browser preference ignored) */
+  :root { color-scheme: light; --bg: #F4F7FA; --card: #FFFFFF; --head: #FFFFFF; --line: #E2E8EE; --text: #0F1B2D; --muted: #5A6778;
+          --accent: #0D9488; --s1: #2563EB; --s2: #10B981; --grid: #E8EDF2; --code: #F1F5F9; --shadow: 0 1px 3px rgba(15, 27, 45, .07);
+          --sql-kw: #1D4ED8; --sql-fn: #0F766E; --sql-str: #B45309; --sql-num: #7C3AED; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #0F172A; --card: #16213A; --head: #111B30; --line: #26324A; --text: #E5EDF5; --muted: #94A3B8;
+          --accent: #2DD4BF; --s1: #60A5FA; --s2: #34D399; --grid: #22304A; --code: #0B1222; --shadow: none;
+          --sql-kw: #60A5FA; --sql-fn: #2DD4BF; --sql-str: #FBBF24; --sql-num: #C4B5FD; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px Inter, system-ui, sans-serif; }
+  header { padding: 20px 24px 0; border-bottom: 1px solid var(--line); background: var(--head); }
+  h1 { margin: 0; font-size: 26px; font-weight: 900; font-style: italic; }
+  h1 b { color: var(--accent); }
+  .sub { color: var(--muted); margin-top: 4px; }
+  .filters { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin-top: 14px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  select, button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; }
+  button { cursor: pointer; } button.primary { background: var(--s1); border-color: var(--s1); color: #FFFFFF; font-weight: 700; }
+  .tabs { display: flex; gap: 4px; margin-top: 16px; overflow-x: auto; }
+  .tab { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 14px; color: var(--muted); font-weight: 700; }
+  .tab small { display: block; font-weight: 400; font-size: 11px; }
+  .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+  .view { display: none; padding: 20px 24px; }
+  .view.on { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+  .top { display: flex; justify-content: space-between; gap: 10px; }
+  .card h3 { margin: 0; font-size: 15px; }
+  .q { color: var(--muted); font-size: 12.5px; margin: 4px 0 0; }
+  .tag { font-size: 11px; color: var(--muted); white-space: nowrap; border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; height: fit-content; }
+  .tag b { color: var(--accent); }
+  .chart { height: 340px; margin-top: 8px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
+  pre { display: none; background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 11.5px; overflow: auto; max-height: 260px; color: var(--text); }
+  pre.open { display: block; }
+  /* SQL syntax colors */
+  .kw { color: var(--sql-kw); font-weight: 700; } .fn { color: var(--sql-fn); } .str { color: var(--sql-str); }
+  .num { color: var(--sql-num); } .cm { color: var(--muted); font-style: italic; }
+  h2 { font-size: 22px; font-weight: 900; font-style: italic; margin: 0 0 4px; }
+  h2 em { color: var(--accent); }
+  .lead { color: var(--muted); margin: 0 0 18px; max-width: 900px; line-height: 1.5; }
+  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
+  .kpi .l { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .kpi .v { font-size: 26px; font-weight: 900; font-style: italic; margin-top: 6px; }
+  ul.ins { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }
+  ul.ins li { margin-bottom: 6px; }
+  ul.ins b { color: var(--text); } ul.ins span { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  th { color: var(--muted); font-weight: 700; }
+
+  /* ---- visual polish ---- */
+  body { background: radial-gradient(1100px 420px at 100% -10%, color-mix(in srgb, var(--s1) 10%, transparent), transparent 70%),
+                      radial-gradient(900px 380px at -10% 0%, color-mix(in srgb, var(--s2) 10%, transparent), transparent 70%), var(--bg); background-attachment: fixed; }
+  header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: color-mix(in srgb, var(--head) 88%, transparent); }
+  header::after { content: ""; display: block; height: 3px; margin: 0 -24px; background: linear-gradient(90deg, var(--s1), var(--accent), var(--s2)); }
+  h1 { letter-spacing: -.5px; }
+  .tabs { gap: 6px; padding-bottom: 12px; }
+  .tab { border: 1px solid transparent; border-radius: 999px; padding: 8px 16px; transition: .15s; }
+  .tab:hover { background: color-mix(in srgb, var(--s1) 8%, transparent); color: var(--text); }
+  .tab.on { background: linear-gradient(135deg, var(--s1), var(--accent)); color: #FFFFFF; border-color: transparent; }
+  .tab.on small { color: rgba(255, 255, 255, .85); }
+  .view { max-width: 1400px; margin: 0 auto; padding: 26px 24px 40px; animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card, .kpi { border-radius: 16px; transition: box-shadow .2s, transform .2s; }
+  .card:hover { box-shadow: 0 8px 24px rgba(15, 27, 45, .10); transform: translateY(-1px); }
+  .card h3 { font-size: 16px; }
+  .kpi { position: relative; overflow: hidden; }
+  .kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--s1); }
+  .kpi:nth-child(even)::before { background: var(--s2); }
+  .kpi .v { background: linear-gradient(135deg, var(--s1), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero { background: linear-gradient(135deg, color-mix(in srgb, var(--s1) 12%, var(--card)), color-mix(in srgb, var(--s2) 12%, var(--card)));
+          border: 1px solid var(--line); border-radius: 20px; padding: 24px 26px; margin-bottom: 18px; }
+  .hero .lead { margin: 6px 0 0; color: var(--text); opacity: .8; }
+  .hero h2 { margin: 0; }
+  .tag { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: transparent; border-radius: 999px; padding: 4px 10px; }
+  ul.ins { list-style: none; padding-left: 0; }
+  ul.ins li { padding: 10px 12px 10px 38px; position: relative; border-radius: 10px; margin-bottom: 6px; background: color-mix(in srgb, var(--s2) 6%, transparent); }
+  ul.ins li::before { content: "✓"; position: absolute; left: 12px; top: 10px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+                      font-size: 11px; font-weight: 700; color: #FFFFFF; background: var(--s2); }
+  table tr:hover td { background: color-mix(in srgb, var(--s1) 5%, transparent); }
+  select, button { border-radius: 10px; transition: .15s; }
+  button:hover { border-color: var(--s1); }
+  button.primary { background: linear-gradient(135deg, var(--s1), var(--accent)); border: 0; box-shadow: 0 4px 12px color-mix(in srgb, var(--s1) 30%, transparent); }
+  #theme { border-radius: 999px; }
+  .foot button { border-radius: 999px; font-size: 12px; padding: 5px 12px; }
+  pre { border-radius: 12px; margin-top: 10px; }
+
+  /* ---- filter bar ---- */
+  @font-face { font-family: JBM; src: url("{{ url_for('static', filename='vendor/fonts/jetbrains-mono-latin-400-normal.woff2') }}"); }
+  pre, .tag, .tech, #prange, .fstatus b { font-family: JBM, ui-monospace, monospace; }
+  .fbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 26px; margin-top: 14px; padding: 12px 18px 14px; border: 1px solid var(--line);
+          border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+  .flabel { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; white-space: nowrap; }
+  .period { width: 420px; max-width: 100%; }
+  .phead { display: flex; justify-content: space-between; align-items: baseline; }
+  #prange { font-size: 12px; color: var(--s1); }
+  .hist { display: flex; align-items: flex-end; gap: 2px; height: 34px; padding: 0 8px; }
+  .hist i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--line); cursor: pointer; transition: background .15s, height .3s; }
+  .hist i.in { background: linear-gradient(180deg, var(--s1), var(--accent)); }
+  .hist i:hover { background: var(--s2); }
+  .rs { position: relative; height: 20px; }
+  .rs-track { position: absolute; left: 8px; right: 8px; top: 8px; height: 4px; border-radius: 4px; background: var(--line); }
+  .rs-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, var(--s1), var(--accent)); }
+  .rs input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  .rs input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; cursor: grab;
+                                    background: var(--card); border: 3px solid var(--s1); box-shadow: 0 2px 6px rgba(15, 27, 45, .25); }
+  .rs input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; cursor: grab; background: var(--card); border: 3px solid var(--s1); }
+  .rs input:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.15); }
+  .fcol { display: flex; flex-direction: column; }
+  .fend { margin-left: auto; align-items: flex-end; gap: 8px; }
+  .fbar select { appearance: none; -webkit-appearance: none; min-width: 210px; border: 1px solid var(--line); background: var(--card) no-repeat right 12px center / 10px
+                 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2364748B' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+                 padding: 8px 32px 8px 12px; border-radius: 10px; font-weight: 600; cursor: pointer; height: 38px; }
+  .fbar select.set { border-color: var(--s1); background-color: color-mix(in srgb, var(--s1) 8%, var(--card)); }
+  .fbar select:focus { outline: 2px solid color-mix(in srgb, var(--s1) 40%, transparent); outline-offset: 1px; }
+  .chips { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--s1) 7%, transparent); height: 38px; }
+  .chip { border: 0; background: transparent; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .chip:hover { color: var(--text); background: var(--card); }
+  .chip.on { background: linear-gradient(135deg, var(--s1), var(--accent)); color: #FFFFFF; box-shadow: 0 3px 10px color-mix(in srgb, var(--s1) 35%, transparent); }
+  .resetbtn { border-radius: 999px; font-weight: 600; font-size: 12.5px; padding: 6px 14px; }
+  .resetbtn:disabled { opacity: .45; cursor: default; }
+  .fstatus { font-size: 11.5px; color: var(--muted); }
+  .fstatus b { color: var(--text); font-weight: 400; }
+
+  /* ---- charts ---- */
+  .chart { height: 360px; }
+  .chart.sk { border-radius: 12px; background: linear-gradient(90deg, var(--grid) 0%, color-mix(in srgb, var(--grid) 40%, transparent) 50%, var(--grid) 100%);
+              background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .loading .chart { opacity: .5; transition: opacity .2s; }
+  .card { position: relative; overflow: hidden; }
+  .card::before { content: ""; position: absolute; left: 20px; top: 0; width: 46px; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, var(--s1), var(--accent)); }
+  .tag { font-size: 10.5px; }
+  .insight { margin: 4px 0 10px; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; font-size: 13px; line-height: 1.55;
+             background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .insight:empty { display: none; }
+  .insight b { color: var(--s1); }
+  .tbl { display: none; max-height: 280px; overflow: auto; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; }
+  .tbl.open { display: block; }
+  .tbl table { margin: 0; } .tbl th { position: sticky; top: 0; background: var(--card); }
+  .foot .btns { display: flex; gap: 6px; }
+  .foot button.on { background: color-mix(in srgb, var(--s1) 12%, var(--card)); border-color: var(--s1); color: var(--s1); }
+  .tech { font-size: 11px; }
+  .foot { gap: 12px; } .foot .btns button { white-space: nowrap; }
+
+  /* ---- header ---- */
+  header { padding-top: 16px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .mark { display: flex; gap: 4px; transform: skewX(-18deg); }
+  .mark i { width: 7px; height: 30px; border-radius: 3px; background: linear-gradient(180deg, var(--s1), var(--accent)); }
+  .mark i:nth-child(2) { opacity: .7; } .mark i:nth-child(3) { opacity: .4; }
+  h1 { font-size: 28px; line-height: 1; letter-spacing: -1px; }
+  .sub { margin-top: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: 2.2px; text-transform: uppercase; }
+  .hright { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .live { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 7px 14px; border: 1px solid var(--line);
+          border-radius: 999px; background: var(--card); }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 0 rgba(16, 185, 129, .6); animation: pulse 2s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+  #theme { position: relative; width: 66px; height: 34px; padding: 0; border-radius: 999px; display: flex; align-items: center; justify-content: space-between;
+           padding: 0 10px; background: color-mix(in srgb, var(--s1) 10%, var(--card)); }
+  #theme .ico { position: relative; z-index: 1; font-size: 14px; line-height: 1; transition: color .25s; }
+  #theme .sun { color: #FFFFFF; } #theme .moon { color: var(--muted); }
+  #theme .knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; transition: transform .25s;
+                 background: linear-gradient(135deg, var(--s1), var(--accent)); box-shadow: 0 2px 6px rgba(15, 27, 45, .25); }
+  [data-theme="dark"] #theme .knob { transform: translateX(32px); }
+  [data-theme="dark"] #theme .sun { color: var(--muted); } [data-theme="dark"] #theme .moon { color: #FFFFFF; }
+  @media (max-width: 700px) { .live { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div><h1>OLIST<b>/</b>INSIGHTS</h1>
+      <div class="sub">DATA 201 · Group 7 · Brazilian e-commerce · MySQL 8</div></div>
+    <div class="hright">
+      <span class="live"><i></i>live · every number is a SQL query</span>
+      <button id="theme" aria-label="Toggle dark mode"><span class="knob"></span><span class="ico sun">☀</span><span class="ico moon">☾</span></button>
+    </div>
+  </div>
+  <div class="fbar">
+    <div class="period">
+      <div class="phead"><span class="flabel">📅 Purchase month</span><b id="prange"></b></div>
+      <div class="hist" id="hist"></div>
+      <div class="rs"><div class="rs-track"><div class="rs-fill" id="rsfill"></div></div>
+        <input type="range" id="rs0" min="0" max="19" value="0" aria-label="From month"><input type="range" id="rs1" min="0" max="19" value="19" aria-label="To month"></div>
+    </div>
+    <div class="fcol"><span class="flabel">Quick pick</span>
+      <div class="chips">
+        <button class="chip" data-p="all">All</button><button class="chip" data-p="2017">2017</button>
+        <button class="chip" data-p="2018">2018</button><button class="chip" data-p="q4">Black Friday Q4</button></div></div>
+    <div class="fcol"><span class="flabel">📍 Customer state</span><select id="state" aria-label="Customer state"></select></div>
+    <div class="fcol fend"><span class="fstatus" id="fstatus"></span><button id="reset" class="resetbtn">↺ Reset filters</button></div>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-view="home">Home<small>dataset overview</small></button>
+    {% for owner, group in charts | groupby('owner') %}
+    <button class="tab" data-view="m{{ loop.index }}">{{ owner }}<small>{{ group[0].theme }}</small></button>
+    {% endfor %}
+  </nav>
+</header>
+
+<!-- HOME -->
+<section class="view on" id="view-home">
+  <div class="kpis">
+    <div class="kpi"><div class="l">Revenue</div><div class="v" id="k-revenue">-</div></div>
+    <div class="kpi"><div class="l">Orders</div><div class="v" id="k-orders">-</div></div>
+    <div class="kpi"><div class="l">Customers</div><div class="v" id="k-customers">-</div></div>
+    <div class="kpi"><div class="l">Sellers</div><div class="v" id="k-sellers">-</div></div>
+    <div class="kpi"><div class="l">Products</div><div class="v" id="k-products">-</div></div>
+    <div class="kpi"><div class="l">Avg basket</div><div class="v" id="k-aov">-</div></div>
+  </div>
+  <div class="grid">
+    <div class="card" style="grid-column: 1 / -1">
+      <h3>Our database: 11 tables in 3NF</h3>
+      <p class="q">Final row counts (live from MySQL). Revenue = item price x quantity, in Brazilian reais (R$), freight not included.</p>
+      <table id="tables"><tr><th>Table</th><th style="text-align:right">Rows</th></tr></table>
+    </div>
+  </div>
+</section>
+
+<!-- ONE TAB PER MEMBER -->
+{% for owner, group in charts | groupby('owner') %}
+<section class="view" id="view-m{{ loop.index }}">
+  <div class="hero">
+  <h2>{{ owner }} · <em>{{ group[0].theme }}</em></h2>
+  </div>
+  <div class="grid">
+  {% for c in group %}
+    <div class="card" id="card-{{ c.id }}">
+      <div class="top">
+        <div><h3>{{ c.title }}</h3><p class="q">{{ c.question }}</p></div>
+        <span class="tag"><b>{{ c.id }}</b> {{ c.technique.split(' (')[0] }}</span>
+      </div>
+      <div class="chart sk" id="chart-{{ c.id }}"></div>
+      <div class="insight" id="ins-{{ c.id }}"></div>
+      <div class="tbl" id="tbl-{{ c.id }}"></div>
+      <pre id="sql-{{ c.id }}"></pre>
+      <div class="foot">
+        <span><span class="tech">{{ c.technique }}</span>{% if c.note %} · {{ c.note }}{% endif %} · <span id="meta-{{ c.id }}"></span></span>
+        <span class="btns">
+          <button onclick="toggle(this, 'tbl-{{ c.id }}')">▦ Table</button>
+          <button onclick="toggle(this, 'sql-{{ c.id }}')">&lt;/&gt; SQL</button>
+        </span>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<script>
+  // chart settings come from the member files (members/*.py)
+  const CHARTS = {{ charts | tojson }};
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();   // read theme colors
+  const STATES = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
+  const NAMES = { AC: "Acre", AL: "Alagoas", AM: "Amazonas", AP: "Amapá", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo",
+    GO: "Goiás", MA: "Maranhão", MG: "Minas Gerais", MS: "Mato Grosso do Sul", MT: "Mato Grosso", PA: "Pará", PB: "Paraíba", PE: "Pernambuco",
+    PI: "Piauí", PR: "Paraná", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RO: "Rondônia", RR: "Roraima", RS: "Rio Grande do Sul",
+    SC: "Santa Catarina", SE: "Sergipe", SP: "São Paulo", TO: "Tocantins" };
+  const DATA = {};   // latest rows per chart, so a tab can redraw when it becomes visible
+
+  // ---------- formatting ----------
+  const months = [];
+  for (let y = 2017; y <= 2018; y++) for (let m = 1; m <= 12; m++) if (!(y === 2018 && m > 8)) months.push(`${y}-${String(m).padStart(2, "0")}`);
+  const label = ym => new Date(ym + "-01T00:00").toLocaleString("en-US", { month: "short", year: "numeric" });
+  const money = v => v >= 1e6 ? `R$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `R$${(v / 1e3).toFixed(1)}K` : `R$${Math.round(v)}`;
+  // pick a unit from the series name: R$ / % / stars / days / plain count
+  const kind = name => /R\$/.test(name) ? "money" : /%/.test(name) ? "pct" : /star|review/i.test(name) ? "stars" : /days/i.test(name) ? "days" : "count";
+  const FMT = { money, pct: v => `${(+v).toFixed(1)}%`, stars: v => `${(+v).toFixed(2)}★`, days: v => `${(+v).toFixed(1)} days`, count: v => (+v).toLocaleString() };
+  const AXIS = { money: v => v >= 1e6 ? `R$${v / 1e6}M` : v >= 1e3 ? `R$${v / 1e3}K` : `R$${v}`, pct: v => `${v}%`, stars: v => `${v}★`, days: v => `${v}d`,
+                 count: v => v >= 1e3 ? `${v / 1e3}K` : v };
+  // clean category names: drop "1. " prefixes and underscores
+  const pretty = v => String(v).replace(/^\d+\.\s*/, "").replace(/_/g, " ").replace(/\s*\(#\d+ -> #\d+\)/, "");
+  const rankMove = v => { const m = String(v).match(/#(\d+) -> #(\d+)/); return m ? [+m[1], +m[2]] : null; };   // E6 "(#3 -> #1)"
+  const fullLabel = (c, v) => c.x === "ym" ? label(v) : c.x === "state" ? `${v} · ${NAMES[v]}` : pretty(v);
+
+  // ---------- one-line takeaway per chart, computed from the live rows ----------
+  const B = t => `<b>${t}</b>`;
+  const INSIGHT = {
+    E6: r => { if (r.length < 2) return "";
+      const avg = r[0].avg_month, up = r.filter(x => x.revenue > avg), first = up[0];
+      const allAfter = first && r.slice(r.indexOf(first)).every(x => x.revenue > avg);
+      return `${B(up.length + " of " + r.length)} months beat the average month (${money(avg)}).` +
+        (first ? ` ${allAfter ? `Every month from ${B(label(first.ym))} onward is above average` : `The first was ${B(label(first.ym))}`}${first.ym === "2017-11" ? " - Black Friday 2017 lifted Olist to a new level" : ""}.` : ""); },
+    E7: r => { if (r.length < 2) return "";
+      const tot = r[r.length - 1].running_revenue, half = r.find(x => x.running_revenue >= tot / 2);
+      const n = r.length - r.indexOf(half) - 1, rest = (tot - half.running_revenue) / tot * 100;
+      return `${B(money(tot))} earned by ${label(r[r.length - 1].ym)}. Over half was in by ${B(label(half.ym))}` + (n ? `; the last ${n} month${n > 1 ? "s" : ""} alone brought ${B(rest.toFixed(1) + "%")}.` : "."); },
+    D5: r => { if (r.length < 2) return "";
+      const pk = r.reduce((a, x) => x.new_customers > a.new_customers ? x : a), i = r.indexOf(pk), prev = r[i - 1];
+      return `${B((+r[r.length - 1].total_customers_so_far).toLocaleString())} new customers in the selected months. Best month ${B(label(pk.ym))} with ${pk.new_customers.toLocaleString()}` +
+        (prev ? ` (+${Math.round((pk.new_customers / prev.new_customers - 1) * 100)}% vs the month before)` : "") +
+        // only describe the months after the peak when there are enough of them
+        ((after => after.length >= 3 ? `; after that it levels off at ${Math.min(...after).toLocaleString()}-${Math.max(...after).toLocaleString()} a month.` : ".")(r.slice(i + 1).map(x => x.new_customers))); },
+    D8: r => { if (!r.length) return "";
+      const low = r.filter(x => /Under R\$50|R\$50-99/.test(x.spend_band)), top = r[r.length - 1];
+      const lc = low.reduce((a, x) => a + x.pct_of_customers, 0), lr = low.reduce((a, x) => a + x.pct_of_revenue, 0);
+      return `${B(lc.toFixed(1) + "%")} of customers spend under R$100 but bring only ${lr.toFixed(1)}% of revenue; the ${B(pretty(top.spend_band))} group is ${top.pct_of_customers}% of customers and brings ${B(top.pct_of_revenue + "%")}.`; },
+    A6: r => { if (!r.length) return "";
+      const avg = r[0].platform_one_star_pct;
+      return `${B(r.length)} categories beat the platform's ${avg}% 1-star rate. Worst: ${B(pretty(r[0].category))} at ${r[0].one_star_pct}% (${(r[0].one_star_pct / avg).toFixed(1)}× average).`; },
+    A7: r => { if (r.length < 2) return "";
+      const lo = r.reduce((a, x) => x.avg_late_handoff_pct < a.avg_late_handoff_pct ? x : a), hi = r.reduce((a, x) => x.avg_late_handoff_pct > a.avg_late_handoff_pct ? x : a);
+      return `Tier ${B(hi.tier)} sellers hand off late ${B((hi.avg_late_handoff_pct / lo.avg_late_handoff_pct).toFixed(1) + "×")} as often as tier ${lo.tier} (${(+hi.avg_late_handoff_pct).toFixed(1)}% vs ${(+lo.avg_late_handoff_pct).toFixed(1)}%).`; },
+    S6: r => { if (r.length < 2) return "";
+      const on = r[0], late = r[1];
+      return `Late orders average ${B(late.avg_review + "★")} vs ${on.avg_review}★ on time, and ${B(late.pct_1_or_2_star + "%")} of them get 1-2 stars (vs ${(+on.pct_1_or_2_star).toFixed(1)}%). They also took ${late.avg_days_to_deliver} days instead of ${on.avg_days_to_deliver}.`; },
+    S7: r => { if (r.length < 2) return "";
+      const s = r[0], f = r[r.length - 1];
+      return `${B(NAMES[s.state])} waits ${s.avg_days_to_deliver} days and pays ${money(s.avg_freight_cost)} freight, vs ${f.avg_days_to_deliver} days and ${money(f.avg_freight_cost)} in ${B(NAMES[f.state])}. Click a bar to filter the dashboard by that state.`; },
+  };
+  // which bar to spotlight (the one the takeaway talks about)
+  const SPOT = { E6: "ref", A6: "max", A7: "max", S6: "min", S7: "max", D5: "max" };
+
+  // color SQL keywords, functions, strings, numbers and comments
+  const KW = /\b(SELECT|FROM|WHERE|JOIN|LEFT|INNER|ON|AND|OR|NOT|IN|EXISTS|GROUP|BY|ORDER|HAVING|LIMIT|AS|WITH|OVER|PARTITION|ROWS|BETWEEN|PRECEDING|CURRENT|ROW|CASE|WHEN|THEN|ELSE|END|DESC|ASC|DISTINCT|UNION|ALL|IS|NULL|INTERVAL|DAY|MONTH)\b/g;
+  const FN = /\b(COUNT|SUM|AVG|MIN|MAX|ROUND|RANK|DENSE_RANK|ROW_NUMBER|NTILE|LAG|LEAD|DATE_FORMAT|DATEDIFF|DATE_ADD|COALESCE|NULLIF|CAST|YEAR|CONCAT)\b(?=\s*\()/g;
+  function highlight(sql) {
+    const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return sql.split("\n").map(line => {
+      const i = line.indexOf("--"), code = i >= 0 ? line.slice(0, i) : line, cm = i >= 0 ? line.slice(i) : "";
+      const parts = esc(code).split(/('[^']*')/);   // keep strings untouched by the other rules
+      const html = parts.map(x => x.startsWith("'") ? `<span class="str">${x}</span>`
+        : x.replace(KW, '<span class="kw">$1</span>').replace(FN, '<span class="fn">$1</span>')
+           .replace(/(?<![\w#])(\d+(\.\d+)?)\b/g, '<span class="num">$1</span>')).join("");
+      return html + (cm ? `<span class="cm">${esc(cm)}</span>` : "");
+    }).join("\n");
+  }
+
+  // series color: a member's own palette if set (e.g. colour-blind safe), else the theme colors
+  const colorOf = (c, i) => c.palette ? c.palette[document.documentElement.dataset.theme === "dark" ? "dark" : "light"][i]
+                                      : css(i ? "--s2" : "--s1");
+  const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
+
+  // ---------- draw one chart ----------
+  function draw(c) {
+    const rows = DATA[c.id], el = document.getElementById(`chart-${c.id}`);
+    if (!rows || !el.offsetParent) return;   // skip charts on hidden tabs
+    el.classList.remove("sk");
+    const chart = echarts.getInstanceByDom(el) || echarts.init(el);
+    const horizontal = c.type === "hbar", line = c.type === "line", k = kind(c.series[0][1]);
+    const muted = css("--muted"), text = css("--text"), grid = css("--grid");
+    const valueAxis = { type: "value", splitLine: { lineStyle: { color: grid, type: "dashed" } }, axisLabel: { color: muted, formatter: AXIS[k] },
+                        max: k === "stars" ? 5 : null };
+    const catAxis = { type: "category", data: rows.map(r => r[c.x]), inverse: horizontal, axisTick: { show: false },
+      axisLine: { lineStyle: { color: css("--line") } },
+      axisLabel: { color: text, interval: line ? "auto" : 0, hideOverlap: true, fontSize: 12,
+        formatter: v => {
+          if (c.x === "ym") return v.endsWith("-01") ? `{y|${v.slice(0, 4)}}` : label(v).slice(0, 3);
+          const mv = rankMove(v);
+          if (mv) { const d = mv[0] - mv[1]; return `${pretty(v)}  ${d > 0 ? `{up|▲${d}}` : d < 0 ? `{dn|▼${-d}}` : "{eq|=}"}`; }
+          return pretty(v);
+        },
+        rich: { y: { fontWeight: 700, color: text }, up: { color: css("--s2"), fontWeight: 700 }, dn: { color: "#E11D48", fontWeight: 700 }, eq: { color: muted } } } };
+    const vals = rows.map(r => r[c.series[0][0]]);
+    const refVal = c.ref && rows.length ? rows[0][c.ref[0]] : null;
+    const spot = SPOT[c.id] === "ref" ? -2 : SPOT[c.id] && c.series.length === 1 ? vals.indexOf(SPOT[c.id] === "max" ? Math.max(...vals) : Math.min(...vals)) : -1;
+    const series = c.series.map(([col, name], i) => {
+      const color = colorOf(c, i);
+      return {
+        name, type: line ? "line" : "bar",
+        data: rows.map((r, j) => {
+          // spotlight one bar; the selected state is spotlit too
+          const lit = spot === -2 ? r[col] > refVal : spot < 0 || j === spot || (c.x === "state" && r.state === stateSel.value);
+          return line ? r[col] : { value: r[col], itemStyle: { color: lit ? color : alpha(color, 0.38) } };
+        }),
+        itemStyle: { color, borderRadius: horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0] },
+        smooth: 0.35, showSymbol: false, symbolSize: 9, barMaxWidth: 28, barGap: "20%",
+        lineStyle: { width: i ? 2 : 3, type: i ? "dashed" : "solid" },
+        emphasis: { focus: "series" },
+        areaStyle: line && i === 0 ? { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: alpha(color, 0.30) }, { offset: 1, color: alpha(color, 0) }]) } : undefined,
+        label: { show: !line && rows.length <= 12, position: horizontal ? "right" : "top", color: text, fontSize: 11.5, fontWeight: 600, formatter: p => FMT[kind(name)](p.value) },
+        markPoint: line && i === 0 && rows.length > 2 && c.peak !== false ? { symbol: "pin", symbolSize: 46, data: [{ type: "max", name: "peak" }],
+          label: { formatter: "peak", fontSize: 10, fontWeight: 700, color: "#FFFFFF" }, itemStyle: { color: css("--accent") } } : undefined,
+        animationDuration: 700, animationEasing: "cubicOut",
+      };
+    });
+    if (c.ref && rows.length) series[0].markLine = { symbol: "none", silent: true, lineStyle: { color: css("--accent"), type: "dashed", width: 2 },
+      label: { formatter: `${c.ref[1]} ${FMT[k](rows[0][c.ref[0]])}`, color: css("--accent"), position: horizontal ? "start" : "insideStartTop", fontWeight: 700, distance: 8 },
+      data: [horizontal ? { xAxis: rows[0][c.ref[0]] } : { yAxis: rows[0][c.ref[0]] }] };
+    chart.setOption({
+      tooltip: { trigger: "axis", axisPointer: { type: line ? "cross" : "shadow", label: { backgroundColor: css("--s1") }, shadowStyle: { color: alpha(css("--s1"), 0.07) } },
+        backgroundColor: css("--card"), borderColor: css("--line"), padding: [10, 14], textStyle: { color: text },
+        extraCssText: "border-radius:12px;box-shadow:0 10px 30px rgba(15,27,45,.18)",
+        formatter: ps => `<div style="font-weight:700;margin-bottom:6px">${fullLabel(c, ps[0].name)}</div>` + ps.map(p =>
+          `<div style="display:flex;gap:14px;justify-content:space-between"><span>${p.marker}${p.seriesName.replace(/ \(.*\)/, "")}</span><b>${FMT[kind(p.seriesName)](p.value)}</b></div>`).join("")
+          + (c.extra || []).map(([k, n]) => `<div style="display:flex;gap:14px;justify-content:space-between;color:${muted}"><span>${n.replace(/ \(.*\)/, "")}</span><b>${FMT[kind(n)](rows[ps[0].dataIndex][k])}</b></div>`).join("") },
+      legend: { show: series.length > 1, top: 0, right: 0, icon: "roundRect", itemWidth: 14, itemHeight: 6, textStyle: { color: text } },
+      grid: { left: 8, right: horizontal ? 70 : 20, top: series.length > 1 || (c.ref && horizontal) ? 34 : 18, bottom: line ? 46 : 6, containLabel: true },
+      dataZoom: line ? [{ type: "inside" }, { type: "slider", height: 18, bottom: 6, borderColor: "transparent", backgroundColor: alpha(css("--s1"), 0.06),
+        fillerColor: alpha(css("--s1"), 0.15), handleStyle: { color: css("--s1") }, moveHandleSize: 0, showDetail: false,
+        dataBackground: { lineStyle: { color: css("--s1"), opacity: .4 }, areaStyle: { color: css("--s1"), opacity: .1 } } }] : [],
+      xAxis: horizontal ? valueAxis : catAxis, yAxis: horizontal ? catAxis : valueAxis, series,
+    }, true);
+    // interactions: click a month -> its quarter, click a state bar -> filter by that state
+    chart.off("click");
+    chart.on("click", p => {
+      if (c.x === "ym") { const i = months.indexOf(p.name), q = Math.floor(i / 3) * 3; setRange(q, Math.min(q + 2, months.length - 1)); applyFilters(); }
+      if (c.x === "state") { stateSel.value = stateSel.value === p.name ? "" : p.name; applyFilters(); }
+    });
+    el.style.cursor = c.x === "ym" || c.x === "state" ? "pointer" : "";
+    chart.resize();
+  }
+
+  // table view of the rows (same formatting as the chart)
+  function fillTable(c, rows) {
+    const all = [...c.series, ...(c.extra || [])];   // chart values first, then the extra columns
+    const cols = [c.x, ...all.map(s => s[0])], heads = [c.x === "ym" ? "month" : c.x.replace(/_/g, " "), ...all.map(s => s[1])];
+    document.getElementById(`tbl-${c.id}`).innerHTML = `<table><tr>${heads.map((h, i) => `<th${i ? ' style="text-align:right"' : ""}>${h}</th>`).join("")}</tr>` +
+      rows.map(r => `<tr>${cols.map((k, i) => i ? `<td class="n">${FMT[kind(all[i - 1][1])](r[k])}</td>` : `<td>${fullLabel(c, r[k])}</td>`).join("")}</tr>`).join("") + "</table>";
+  }
+  function toggle(btn, id) { btn.classList.toggle("on", document.getElementById(id).classList.toggle("open")); }
+
+  // count-up animation for the KPI numbers
+  function countUp(id, to, fmt) {
+    const el = document.getElementById(id), from = +(el.dataset.v || 0), t0 = performance.now();
+    el.dataset.v = to;
+    const step = t => { const p = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  const int = v => Math.round(v).toLocaleString();
+
+  // ---------- filters ----------
+  const rs0 = document.getElementById("rs0"), rs1 = document.getElementById("rs1"), stateSel = document.getElementById("state");
+  stateSel.innerHTML = '<option value="">All 27 states</option>' + STATES.map(s => `<option value="${s}">${s} · ${NAMES[s]}</option>`).join("");
+  const PRESETS = { all: [0, 19], "2017": [0, 11], "2018": [12, 19], q4: [9, 11] };
+  const hist = document.getElementById("hist");
+  hist.innerHTML = months.map((m, i) => `<i data-i="${i}" title="${label(m)}"></i>`).join("");
+  hist.querySelectorAll("i").forEach(b => b.onclick = () => { setRange(+b.dataset.i, +b.dataset.i); applyFilters(); });   // click a bar = that month only
+  const lo = () => Math.min(+rs0.value, +rs1.value), hi = () => Math.max(+rs0.value, +rs1.value);
+  function setRange(a, b) { rs0.value = a; rs1.value = b; paintRange(); }
+  function paintRange() {
+    const a = lo(), b = hi(), n = months.length - 1;
+    document.getElementById("rsfill").style.cssText = `left:${a / n * 100}%;right:${100 - b / n * 100}%`;
+    document.getElementById("prange").textContent = `${label(months[a])} → ${label(months[b])}`;
+    hist.querySelectorAll("i").forEach((x, i) => x.classList.toggle("in", i >= a && i <= b));
+    document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", PRESETS[x.dataset.p][0] === a && PRESETS[x.dataset.p][1] === b));
+  }
+  // monthly revenue histogram behind the slider (follows the state filter)
+  let histSeq = 0;
+  function loadHist() {
+    const seq = ++histSeq;   // same rule for the histogram: ignore answers to older state picks
+    fetch(`/api/E7?start=2017-01&end=2018-08&state=${stateSel.value}`).then(r => r.json()).then(d => {
+      if (seq !== histSeq) return;
+      const by = Object.fromEntries(d.rows.map(r => [r.ym, r.revenue])), mx = Math.max(...d.rows.map(r => r.revenue), 1);
+      hist.querySelectorAll("i").forEach((x, i) => { const v = by[months[i]] || 0; x.style.height = `${Math.max(6, v / mx * 100)}%`; x.title = `${label(months[i])} · ${money(v)}`; });
+    });
+  }
+
+  // fetch the home numbers and every chart's data with the current filters
+  let loadSeq = 0;   // only the newest filter request may update the page (older, slower ones are ignored)
+  async function loadAll() {
+    const seq = ++loadSeq;
+    const q = new URLSearchParams({ start: months[lo()], end: months[hi()], state: stateSel.value });
+    fetch(`/api/home?${q}`).then(r => r.json()).then(d => {
+      if (seq !== loadSeq) return;
+      const k = d.rows[0] || {};
+      countUp("k-revenue", k.revenue || 0, money); countUp("k-orders", k.orders || 0, int); countUp("k-customers", k.customers || 0, int);
+      countUp("k-sellers", k.sellers || 0, int); countUp("k-products", k.products || 0, int); countUp("k-aov", k.avg_order_value || 0, v => `R$${v.toFixed(2)}`);
+    });
+    await Promise.all(CHARTS.map(async c => {
+      const d = await fetch(`/api/${c.id}?${q}`).then(r => r.json());
+      if (seq !== loadSeq) return;
+      DATA[c.id] = d.rows;
+      document.getElementById(`sql-${c.id}`).innerHTML = highlight(d.sql);
+      document.getElementById(`meta-${c.id}`).textContent = `${d.rows.length} rows · ${d.cached ? "cached" : d.ms + " ms in MySQL"}`;
+      document.getElementById(`ins-${c.id}`).innerHTML = d.rows.length ? (INSIGHT[c.id] || (() => ""))(d.rows) : "No rows for these filters - widen the period or clear the state.";
+      fillTable(c, d.rows);
+      draw(c);
+    }));
+    return seq === loadSeq;
+  }
+
+  let lastState = null;
+  function applyFilters() {
+    paintRange();
+    const st = stateSel.value, a = lo(), b = hi();
+    stateSel.classList.toggle("set", !!st);
+    document.getElementById("reset").disabled = !st && a === 0 && b === months.length - 1;
+    document.getElementById("fstatus").innerHTML = `<b>${b - a + 1}</b> months · <b>${st ? NAMES[st] : "all states"}</b>`;
+    if (st !== lastState) { lastState = st; loadHist(); }
+    document.body.classList.add("loading");
+    loadAll().then(latest => { if (latest) document.body.classList.remove("loading"); }, () => document.body.classList.remove("loading"));
+  }
+  [rs0, rs1].forEach(r => { r.oninput = paintRange; r.onchange = applyFilters; });   // live preview while dragging, query on release
+  stateSel.onchange = applyFilters;
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => { setRange(...PRESETS[b.dataset.p]); applyFilters(); });
+  document.getElementById("reset").onclick = () => { setRange(...PRESETS.all); stateSel.value = ""; applyFilters(); };
+
+  // table row counts (not filtered)
+  fetch("/api/tables").then(r => r.json()).then(d => {
+    const total = d.rows.reduce((a, r) => a + r.n, 0);
+    document.getElementById("tables").innerHTML += d.rows.map(r => `<tr><td>${r.tbl}</td><td class="n">${r.n.toLocaleString()}</td></tr>`).join("")
+      + `<tr><th>Total</th><th style="text-align:right">${total.toLocaleString()}</th></tr>`;
+  });
+
+  // tabs: show one view, then draw its charts at full size
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === `view-${t.dataset.view}`));
+    CHARTS.forEach(draw);
+  });
+  window.onresize = () => CHARTS.forEach(c => echarts.getInstanceByDom(document.getElementById(`chart-${c.id}`))?.resize());
+
+  // dark mode toggle: light by default, choice remembered in this browser
+  const themeBtn = document.getElementById("theme");
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    themeBtn.title = t === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    try { localStorage.setItem("olist-theme", t); } catch (e) {}
+    CHARTS.forEach(draw);   // redraw so chart colors follow the theme
+  }
+  themeBtn.onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  let saved = "light";
+  try { saved = localStorage.getItem("olist-theme") || "light"; } catch (e) {}
+  setTheme(saved);
+  applyFilters();
+</script>
+</body>
+</html>

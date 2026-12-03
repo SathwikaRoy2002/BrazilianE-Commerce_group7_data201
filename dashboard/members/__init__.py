@@ -1,51 +1,27 @@
-"""Shared filter helpers used by every member's blueprint.
-
-Global filters arrive as query-string args on every API call:
-    start=2017-01  end=2018-08  states=SP,RJ
-"""
+"""Shared filter helper: every chart gets the same 3 filters (start month, end month, state)."""
 import re
 
 from flask import request
 
-_YM = re.compile(r"^\d{4}-\d{2}$")
-_STATE = re.compile(r"^[A-Z]{2}$")
 
-
-def date_range():
-    # month range from the global slider, defaulting to the full clean window
+def filters(o="o", z="z"):
+    """Return (sql_fragment, params) for the purchase-month range and customer state."""
     start = request.args.get("start", "2017-01")
     end = request.args.get("end", "2018-08")
-    start = start if _YM.match(start) else "2017-01"
-    end = end if _YM.match(end) else "2018-08"
-    return start + "-01", end + "-01"
-
-
-def states():
-    raw = request.args.get("states", "")
-    return [s for s in raw.split(",") if _STATE.match(s)]
-
-
-def order_filter(o="o", z="z"):
-    """SQL fragment + params for purchase-date range and customer-state filters."""
-    start, end = date_range()
+    start = start if re.fullmatch(r"\d{4}-\d{2}", start) else "2017-01"
+    end = end if re.fullmatch(r"\d{4}-\d{2}", end) else "2018-08"
     sql = f" AND {o}.purchase_ts >= %s AND {o}.purchase_ts < DATE_ADD(%s, INTERVAL 1 MONTH)"
-    params = [start, end]
-    st = states()
-    if st:
-        sql += f" AND {z}.state IN ({','.join(['%s'] * len(st))})"
-        params += st
+    params = [start + "-01", end + "-01"]
+    state = request.args.get("state", "")
+    if re.fullmatch(r"[A-Z]{2}", state):
+        sql += f" AND {z}.state = %s"
+        params.append(state)
     return sql, params
 
 
-def int_arg(name, default, lo, hi):
-    try:
-        return max(lo, min(hi, int(request.args.get(name, default))))
-    except ValueError:
-        return default
-
-
-def float_arg(name, default, lo, hi):
-    try:
-        return max(lo, min(hi, float(request.args.get(name, default))))
-    except ValueError:
-        return default
+def state_only(col):
+    """State filter only, for all-time charts."""
+    state = request.args.get("state", "")
+    if re.fullmatch(r"[A-Z]{2}", state):
+        return f" AND {col} = %s", [state]
+    return "", []
