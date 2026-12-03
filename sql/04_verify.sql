@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 04_verify.sql
--- Step 4 of 4: evidence that the load is complete and consistent.
+-- Step 4 of 6: evidence that the load is complete and consistent.
 -- =====================================================================
 USE olist;
 
