@@ -1,0 +1,5 @@
+flask>=3.0
+pymysql>=1.1
+cryptography>=42    # needed by PyMySQL for MySQL 8 caching_sha2_password logins
+gunicorn>=22        # production web server for Render
+certifi             # trusted certificates for the cloud database SSL connection
