@@ -1,0 +1,18 @@
++--------------+-------------------------+--------------------------+
+| TABLE_NAME   | INDEX_NAME              | columns                  |
++--------------+-------------------------+--------------------------+
+| category     | uq_category_name_en     | category_name_en         |
+| customer     | fk_customer_zip         | zip_code_prefix          |
+| customer     | idx_customer_unique_id  | customer_unique_id       |
+| order_item   | fk_item_shipment        | order_id,seller_id       |
+| order_item   | idx_item_product        | product_id               |
+| order_item   | idx_item_seller         | seller_id                |
+| order_review | idx_order_review_review | review_id                |
+| orders       | idx_orders_purchase     | purchase_ts              |
+| orders       | idx_orders_status_ts    | order_status,purchase_ts |
+| orders       | uq_orders_customer      | customer_id              |
+| product      | fk_product_category     | category_name            |
+| review       | idx_review_score        | score                    |
+| seller       | fk_seller_zip           | zip_code_prefix          |
+| shipment     | idx_shipment_seller     | seller_id                |
++--------------+-------------------------+--------------------------+

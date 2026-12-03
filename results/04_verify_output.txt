@@ -1,0 +1,68 @@
++--------------+-----------+
+| table_name   | row_count |
++--------------+-----------+
+| zip_code     |     19177 |
+| customer     |     99441 |
+| seller       |      3095 |
+| category     |        73 |
+| product      |     32951 |
+| orders       |     99441 |
+| shipment     |    100010 |
+| order_item   |    102425 |
+| payment      |    103886 |
+| review       |     98410 |
+| order_review |     99224 |
++--------------+-----------+
++--------------------------------------+-------------+-------------+
+| check_name                           | normalized  | raw_source  |
++--------------------------------------+-------------+-------------+
+| order_item units = raw item rows     |   112650.00 |   112650.00 |
+| item revenue (price) preserved       | 13591643.70 | 13591643.70 |
+| review-order links = raw review rows |    99224.00 |    99224.00 |
+| distinct reviews                     |    98410.00 |    98410.00 |
++--------------------------------------+-------------+-------------+
++------------------------+---------+
+| fk                     | orphans |
++------------------------+---------+
+| customer -> zip_code   |       0 |
+| seller -> zip_code     |       0 |
+| product -> category    |       0 |
+| orders -> customer     |       0 |
+| order_item -> shipment |       0 |
+| order_item -> product  |       0 |
+| payment -> orders      |       0 |
+| order_review -> review |       0 |
++------------------------+---------+
++--------------+---------------------+-----------------------+
+| TABLE_NAME   | CONSTRAINT_NAME     | REFERENCED_TABLE_NAME |
++--------------+---------------------+-----------------------+
+| customer     | fk_customer_zip     | zip_code              |
+| order_item   | fk_item_product     | product               |
+| order_item   | fk_item_shipment    | shipment              |
+| order_review | fk_or_order         | orders                |
+| order_review | fk_or_review        | review                |
+| orders       | fk_orders_customer  | customer              |
+| payment      | fk_payment_order    | orders                |
+| product      | fk_product_category | category              |
+| seller       | fk_seller_zip       | zip_code              |
+| shipment     | fk_shipment_order   | orders                |
+| shipment     | fk_shipment_seller  | seller                |
++--------------+---------------------+-----------------------+
++----------------------------------------------------+-----+
+| flag                                               | n   |
++----------------------------------------------------+-----+
+| orders with no items (mostly canceled/unavailable) | 775 |
+| delivered orders missing delivery date             |   8 |
+| handed to carrier before purchase (bad timestamp)  | 166 |
+| products without category                          | 610 |
+| zips with no coordinates                           | 167 |
++----------------------------------------------------+-----+
++----------------------------------+-------+----------------------+------------------+----------+------------+--------------+------------+
+| order_id                         | state | city                 | category_name_en | quantity | unit_price | order_status | purchased  |
++----------------------------------+-------+----------------------+------------------+----------+------------+--------------+------------+
+| 2e7a8482f6fb09756ca50c10d7bfc047 | RR    | boa vista            | furniture_decor  |        1 |      32.90 | shipped      | 2016-09-04 |
+| 2e7a8482f6fb09756ca50c10d7bfc047 | RR    | boa vista            | furniture_decor  |        1 |      39.99 | shipped      | 2016-09-04 |
+| e5fa5a7210941f7d56d0208e4e071d35 | RS    | passo fundo          | telephony        |        1 |      59.50 | canceled     | 2016-09-05 |
+| bfbd0f9bdef84302105ad712db648a6c | SP    | sao joaquim da barra | health_beauty    |        3 |      44.99 | delivered    | 2016-09-15 |
+| 71303d7e93b399f5bcd537d124c0bcfa | SP    | sao paulo            | baby             |        1 |     100.00 | canceled     | 2016-10-02 |
++----------------------------------+-------+----------------------+------------------+----------+------------+--------------+------------+

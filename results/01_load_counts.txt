@@ -1,0 +1,13 @@
++--------------------------+---------+
+| tbl                      | n       |
++--------------------------+---------+
+| stg_customers            |   99441 |
+| stg_geolocation          | 1000163 |
+| stg_order_items          |  112650 |
+| stg_payments             |  103886 |
+| stg_reviews              |   99224 |
+| stg_orders               |   99441 |
+| stg_products             |   32951 |
+| stg_sellers              |    3095 |
+| stg_category_translation |      71 |
++--------------------------+---------+
