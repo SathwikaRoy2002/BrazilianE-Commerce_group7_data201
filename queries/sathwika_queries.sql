@@ -6,7 +6,7 @@
 --   ANALYZE, CTE, view)
 -- Run after sql/01_load.sql -> 02_schema.sql -> 03_Cleaning.sql
 -- and sql/05_indexes.sql. S5 uses the delivery index created by 05_indexes.sql.
--- Results are saved in results/sathwika_results.txt
+-- Results are saved in results/sathwika_results.md
 -- =====================================================================
 USE olist;
 
@@ -118,6 +118,9 @@ FROM orders FORCE INDEX (idx_orders_status_ts)
 WHERE order_status = 'delivered'
   AND purchase_ts >= '2018-01-01'
   AND purchase_ts <  '2018-02-01';
+-- Result:  both count 7,069 delivered orders. Without the index MySQL scans all 99,441 rows; with it,
+--          a covering index range scan reads only 7,069 rows - about 10x faster on every machine we ran
+--          (MacBook: 23 ms -> 2.3 ms; test server: 32-49 ms -> 3-4 ms).
 -- Insight: Both statements answer the same delivery question. EXPLAIN ANALYZE
 --          shows whether the indexed version reads fewer rows and finishes faster.
 
@@ -157,6 +160,8 @@ JOIN order_review AS orv ON orv.order_id = d.order_id
 JOIN review AS r ON r.review_id = orv.review_id
 GROUP BY d.delivery_band, d.band_order
 ORDER BY d.band_order;
+-- Result:  89,944 on-time/early orders average 4.29 stars (9.3% are 1-2 stars); 6,409 late orders
+--          average 2.27 stars with 62.4% 1-2 stars, and took 33.8 days vs 10.9.
 -- Insight: The first CTE calculates delivery timing. UNION ALL then separates
 --          orders into two simple groups before comparing their review scores.
 
@@ -189,5 +194,7 @@ WHERE o.order_status = 'delivered'
 GROUP BY z.state;
 
 SELECT * FROM vw_state_delivery ORDER BY avg_days_to_deliver DESC;
+-- Result:  RR (29.3 days), AP (27.2) and AM (26.4) wait longest; SP is fastest at 8.7 days.
+--          Freight is highest in PB (R$48.84) and RR (R$48.34) vs R$17.33 in SP.
 -- Insight: The derived table calculates freight per order first. The view then
 --          summarizes delivery performance and average freight cost by state.
