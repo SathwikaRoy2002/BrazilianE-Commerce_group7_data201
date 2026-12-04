@@ -1,7 +1,7 @@
-# gunicorn settings for Render: listen on Render's port, give slow first queries time to finish
+# gunicorn settings for Render: listen on Render's port, give slow cloud queries time to finish
 import os
 
 bind = f"0.0.0.0:{os.getenv('PORT', '10000')}"
-workers = 2
-threads = 4
-timeout = 120
+workers = 1      # one worker so every visitor shares the same query cache
+threads = 8
+timeout = 300

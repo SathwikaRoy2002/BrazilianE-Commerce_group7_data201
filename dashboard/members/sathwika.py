@@ -56,9 +56,7 @@ ORDER BY d.band_order"""
 
 
 def S7():
-    # reads Sathwika's view directly (queries/sathwika_queries.sql S7); one bar per state
+    # reads Sathwika's view (queries/sathwika_queries.sql S7); one bar per state
     sql = """
-SELECT state, delivered_orders, avg_days_to_deliver, late_pct, avg_freight_cost
-FROM vw_state_delivery
-ORDER BY avg_days_to_deliver DESC"""
+SELECT * FROM vw_state_delivery ORDER BY avg_days_to_deliver DESC"""
     return sql, []
