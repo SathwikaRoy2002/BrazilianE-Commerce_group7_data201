@@ -7,7 +7,7 @@ CHARTS = [
         "title": "Months that beat the average month",
         "question": "Which months earned more than the average month?",
         "technique": "CTE + subquery (average of the CTE)",
-        "series": [["revenue", "Revenue (R$)"]], "ref": ["avg_month", "Average month"],
+        "series": [["revenue", "Revenue (R$)"]],
     },
     {
         "id": "E7", "theme": "Sales trends", "owner": "Ellie Le", "type": "line", "x": "ym",
@@ -20,7 +20,7 @@ CHARTS = [
 
 
 def E6():
-    # same CTE as queries/ellie_queries.sql E6; all months are returned so the chart can show which beat the average
+    # same as queries/ellie_queries.sql E6, plus the month/state filters
     f, p = filters()
     sql = f"""
 WITH monthly AS (
@@ -33,9 +33,9 @@ WITH monthly AS (
     WHERE o.order_status NOT IN ('canceled', 'unavailable'){f}
     GROUP BY ym
 )
-SELECT ym, revenue,
-       ROUND((SELECT AVG(revenue) FROM monthly), 2) AS avg_month
+SELECT ym, revenue
 FROM monthly
+WHERE revenue > (SELECT AVG(revenue) FROM monthly)
 ORDER BY ym"""
     return sql, p
 
